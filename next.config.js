@@ -17,6 +17,26 @@ const nextConfig = {
         formats: ['image/avif', 'image/webp'],
         minimumCacheTTL: 60 * 60 * 24 * 30,
     },
+    // Старый маркетинговый сайт переехал на botfactory.by. На поддомене бота остаются
+    // админка (Mini App), API, вебхук и cron рассылок, поэтому редиректы только для
+    // страниц старого сайта и только на этом хосте.
+    async redirects() {
+        const botHost = [{ type: 'host', value: 'bot.botfactory.by' }];
+        return [
+            ['/', '/'],
+            ['/services', '/services'],
+            ['/services/:slug', '/services/:slug'],
+            ['/contact', '/contact'],
+            ['/privacy', '/privacy'],
+            ['/llms.txt', '/llms.txt'],
+            ['/llms-full.txt', '/llms.txt'],
+        ].map(([source, destination]) => ({
+            source,
+            destination: `https://botfactory.by${destination}`,
+            has: botHost,
+            permanent: true,
+        }));
+    },
     async headers() {
         const securityHeaders = [
             { key: 'X-Content-Type-Options', value: 'nosniff' },
