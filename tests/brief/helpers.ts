@@ -1,6 +1,6 @@
 import { Bot, MemorySessionStorage, session } from 'grammy'
 import type { UserFromGetMe } from 'grammy/types'
-import { createBriefComposer, type BriefDeps } from '../../bot/composers/brief'
+import { createBriefComposer, legacyQuizRedirect, type BriefDeps } from '../../bot/composers/brief'
 import type { MyContext, SessionData } from '../../bot/types'
 
 export type ApiCall = { method: string; payload: Record<string, unknown> }
@@ -60,7 +60,7 @@ export const callbackUpdate = (userId: number, data: string) => ({
 
 // Настоящий grammY с перехватом вызовов Telegram и сессией в памяти. Всё, что не
 // обработал композер квиза, попадает в fellThrough: так видно, что вызван next().
-export function makeHarness(deps: BriefDeps) {
+export function makeHarness(deps: BriefDeps, options: { legacyRedirect?: boolean } = {}) {
   const calls: ApiCall[] = []
   const fellThrough: string[] = []
   const storage = new MemorySessionStorage<SessionData>()
@@ -87,6 +87,7 @@ export function makeHarness(deps: BriefDeps) {
       getSessionKey: (ctx) => String(ctx.chat?.id ?? ctx.from?.id),
     })
   )
+  if (options.legacyRedirect) bot.use(legacyQuizRedirect(deps.mode))
   bot.use(createBriefComposer(deps))
   bot.use(async (ctx) => {
     fellThrough.push(ctx.message?.text ?? ctx.callbackQuery?.data ?? '(other)')

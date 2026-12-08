@@ -1,6 +1,20 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { briefVisible, isAdminUserId, quizMode } from '../../bot/flows/quiz-mode'
+import {
+  CB_BRIEF_START,
+  briefVisible,
+  isAdminUserId,
+  legacyQuizTarget,
+  quizMode,
+} from '../../bot/flows/quiz-mode'
+
+test('mode: in "all" mode the old quiz button leads to the new quiz, in admin mode nothing changes', () => {
+  assert.equal(legacyQuizTarget('flow:quiz:start', 'all'), CB_BRIEF_START)
+  assert.equal(legacyQuizTarget('flow:quiz:start', 'admin'), 'flow:quiz:start')
+  assert.equal(legacyQuizTarget('flow:faq:menu', 'all'), 'flow:faq:menu')
+  assert.equal(legacyQuizTarget('q:0:leads', 'all'), 'q:0:leads')
+  assert.equal(legacyQuizTarget(undefined, 'all'), undefined)
+})
 
 test('mode: only the exact value "all" opens the quiz for everyone', () => {
   assert.equal(quizMode(undefined), 'admin')

@@ -107,7 +107,8 @@ export function advance(state: BriefState, input: BriefInput, nowMs: number): Br
   if (input.kind === 'skip') {
     return state.step === 'contact' ? accept(state, undefined) : { ok: false, reason: 'cannot_skip' }
   }
-  const value = input.text.trim()
+  // NUL не принимает jsonb в Postgres: запись сессии с ним падала бы на каждом апдейте.
+  const value = input.text.replace(/\u0000/g, '').trim()
   if (state.step === 'task') {
     if (value.length < TASK_MIN_LENGTH) return { ok: false, reason: 'too_short' }
     return accept(state, cutChars(value, TASK_MAX_LENGTH))

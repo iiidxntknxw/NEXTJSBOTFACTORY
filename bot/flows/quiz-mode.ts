@@ -18,6 +18,14 @@ export function isAdminUserId(
   return id !== undefined && Number.isFinite(admin) && admin > 0 && id === admin
 }
 
+const LEGACY_QUIZ_CALLBACK = 'flow:quiz:start'
+
+// В режиме 'all' старой кнопки квиза быть не должно, а она жива в FAQ и в старых сообщениях чата:
+// её нажатие открывает новый квиз. В режиме 'admin' данные кнопки не меняются.
+export function legacyQuizTarget(data: string | undefined, mode: QuizMode): string | undefined {
+  return mode === 'all' && data === LEGACY_QUIZ_CALLBACK ? CB_BRIEF_START : data
+}
+
 export function briefVisible(mode: QuizMode, isAdmin: boolean): boolean {
   return mode === 'all' || isAdmin
 }

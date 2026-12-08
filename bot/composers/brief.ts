@@ -1,4 +1,4 @@
-import { Composer, InlineKeyboard } from 'grammy'
+import { Composer, InlineKeyboard, type Middleware } from 'grammy'
 import { siteConfig } from '../../lib/site'
 import {
   BRIEF_BTN_PDF,
@@ -28,7 +28,7 @@ import {
 } from '../flows/brief-questions'
 import { renderFinal, renderQuestion } from '../flows/brief-render'
 import { briefServiceFromEntry } from '../flows/entry'
-import { CB_BRIEF_START, briefVisible, type QuizMode } from '../flows/quiz-mode'
+import { CB_BRIEF_START, briefVisible, legacyQuizTarget, type QuizMode } from '../flows/quiz-mode'
 import type { FinishBriefInput, FinishBriefResult } from '../services/brief-service'
 import type { MyContext } from '../types'
 
@@ -71,6 +71,19 @@ function finalKeyboard(): InlineKeyboard {
     .url(BRIEF_BTN_PRICES, `${siteConfig.url}/prices`)
     .row()
     .url(BRIEF_BTN_WRITE, `tg://user?id=${process.env.TG_ADMIN_USER_ID ?? '0'}`)
+}
+
+// Ставится перед старым квизом. В режиме 'all' подменяет данные старой кнопки квиза на кнопку
+// нового, чтобы старый квиз (и его промокод без правила «один на человека») не открывался.
+export function legacyQuizRedirect(mode: () => QuizMode): Middleware<MyContext> {
+  return async (ctx, next) => {
+    const query = ctx.callbackQuery
+    if (query?.data !== undefined) {
+      const target = legacyQuizTarget(query.data, mode())
+      if (target !== undefined) query.data = target
+    }
+    await next()
+  }
 }
 
 export function createBriefComposer(deps: BriefDeps): Composer<MyContext> {

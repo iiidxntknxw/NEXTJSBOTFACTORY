@@ -115,6 +115,14 @@ test('flow: cutting a long text never splits a surrogate pair', () => {
   assert.doesNotMatch(saved, /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/)
 })
 
+test('flow: NUL characters are removed, Postgres jsonb rejects them', () => {
+  const atTask = run(startBrief(1, T0), [choice('bot')]).state
+  const r = advance(atTask, text('Нужен бот\u0000 для заявок\u0000'), T0 + 1000)
+  assert.ok(r.ok)
+  assert.equal(r.state.answers.task, 'Нужен бот для заявок')
+  assert.deepEqual(advance(atTask, text('\u0000'.repeat(40)), T0 + 1000), { ok: false, reason: 'too_short' })
+})
+
 test('flow: skip works on contact and is cannot_skip elsewhere', () => {
   const atContact = run(startBrief(1, T0), [
     choice('bot'), text(LONG_TASK), choice('scratch'), choice('month'), choice('3to7'), choice('self'),

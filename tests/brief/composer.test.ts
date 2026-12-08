@@ -22,7 +22,11 @@ const UID = 4242
 const TASK = 'Нужен бот, который принимает заявки из Telegram и передаёт их менеджерам'
 const issued: BriefPromo = { kind: 'issued', id: 9, code: 'BF-5OFF-ABC234', expiresAt: new Date(2027, 0, 7) }
 
-function setup(over: Partial<BriefDeps> = {}, finishResults: Array<FinishBriefResult | null | Error> = []) {
+function setup(
+  over: Partial<BriefDeps> = {},
+  finishResults: Array<FinishBriefResult | null | Error> = [],
+  options: { legacyRedirect?: boolean } = {}
+) {
   const clock = { t: 1_800_000_000_000 }
   const finishCalls: FinishBriefInput[] = []
   const startCalls: number[] = []
@@ -53,7 +57,7 @@ function setup(over: Partial<BriefDeps> = {}, finishResults: Array<FinishBriefRe
     },
     ...over,
   }
-  return { h: makeHarness(deps), clock, finishCalls, startCalls }
+  return { h: makeHarness(deps, options), clock, finishCalls, startCalls }
 }
 
 async function startAndAnswer(h: ReturnType<typeof makeHarness>, upTo: 'task' | 'contact') {
@@ -218,6 +222,21 @@ test('composer: a failure while finishing replies with the error and keeps the a
   await h.send(textUpdate(UID, 'ООО Пример'))
   assert.equal(finishCalls.length, 2)
   assert.ok(h.lastMessage()!.text.includes('BF-5OFF-ABC234'))
+})
+
+test('composer: in "all" mode a stale old-quiz button opens the new quiz instead', async () => {
+  const { h, startCalls } = setup({}, [], { legacyRedirect: true })
+  await h.send(callbackUpdate(UID, 'flow:quiz:start'))
+  assert.equal(startCalls.length, 1)
+  assert.ok(h.lastMessage()!.text.startsWith('Вопрос 1 из 7'))
+  assert.deepEqual(h.fellThrough, [])
+})
+
+test('composer: in admin mode the old-quiz button is left for the old quiz', async () => {
+  const { h, startCalls } = setup({ mode: () => 'admin' }, [], { legacyRedirect: true })
+  await h.send(callbackUpdate(UID, 'flow:quiz:start'))
+  assert.equal(startCalls.length, 0)
+  assert.deepEqual(h.fellThrough, ['flow:quiz:start'])
 })
 
 test('composer: in admin mode the quiz is closed to everyone but the admin', async () => {

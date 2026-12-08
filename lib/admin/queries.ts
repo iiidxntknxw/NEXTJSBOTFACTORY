@@ -14,6 +14,7 @@ import {
   type UserRow,
 } from '@/bot/db/schema'
 import type { BriefLabel } from '@/bot/flows/brief-label'
+import { pickSessionForLead } from '@/bot/flows/lead-session'
 import { getOption, getQuestionById } from '@/bot/flows/quiz-questions'
 
 export type LeadListItem = {
@@ -98,13 +99,14 @@ export async function getLeadDetail(leadId: number): Promise<LeadDetail | null> 
     promocode = pc ?? null
   }
 
-  // Последняя завершённая сессия квиза этого пользователя.
-  const [qs] = await db
+  // Сессия квиза этого лида: последняя из завершённых и начатых не позже создания лида.
+  // Более поздняя сессия (например, нового квиза) к старому лиду не относится.
+  const sessions = await db
     .select()
     .from(quizSessions)
     .where(and(eq(quizSessions.userId, lead.userId), eq(quizSessions.completed, true)))
     .orderBy(desc(quizSessions.startedAt))
-    .limit(1)
+  const qs = pickSessionForLead(sessions, lead.createdAt)
 
   // У заявок нового квиза ответы показывает блок «Заявка»: идентификаторы вопросов budget и
   // deadline совпадают со старым квизом, подстановка старых подписей дала бы неверный текст.
