@@ -38,6 +38,13 @@ const ANSWER_KEY: Record<BriefStep, keyof BriefAnswers> = {
   contact: 'contactNote',
 }
 
+// Обрезка по символам Юникода: разрезанная пополам пара суррогатов (эмодзи на границе)
+// не принимается Postgres в jsonb.
+function cutChars(s: string, limit: number): string {
+  const chars = Array.from(s)
+  return chars.length > limit ? chars.slice(0, limit).join('') : s
+}
+
 export function startBrief(sessionId: number, nowMs: number): BriefState {
   return { sessionId, startedAt: nowMs, step: 'service', answers: {} }
 }
@@ -103,11 +110,11 @@ export function advance(state: BriefState, input: BriefInput, nowMs: number): Br
   const value = input.text.trim()
   if (state.step === 'task') {
     if (value.length < TASK_MIN_LENGTH) return { ok: false, reason: 'too_short' }
-    return accept(state, value.slice(0, TASK_MAX_LENGTH))
+    return accept(state, cutChars(value, TASK_MAX_LENGTH))
   }
   if (value.length === 0) return { ok: false, reason: 'too_short' }
   const limit = state.step === 'deadlineNote' ? DEADLINE_NOTE_MAX_LENGTH : CONTACT_NOTE_MAX_LENGTH
-  return accept(state, value.slice(0, limit))
+  return accept(state, cutChars(value, limit))
 }
 
 export function toAnswers(state: BriefState): BriefAnswers {

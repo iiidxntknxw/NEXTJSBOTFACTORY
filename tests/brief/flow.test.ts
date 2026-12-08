@@ -104,6 +104,17 @@ test('flow: long texts are cut to their limits', () => {
   assert.equal(contact.state.answers.contactNote?.length, 300)
 })
 
+test('flow: cutting a long text never splits a surrogate pair', () => {
+  const atTask = run(startBrief(1, T0), [choice('bot')]).state
+  // Эмодзи стоит на границе 2000 знаков: обрезка по UTF-16 оставила бы половину пары,
+  // а Postgres не принимает такой обрывок в jsonb.
+  const r = advance(atTask, text('я'.repeat(TASK_MAX_LENGTH - 1) + '😀' + 'хвост'), T0 + 1000)
+  assert.ok(r.ok)
+  const saved = r.state.answers.task as string
+  assert.equal(Array.from(saved).length, TASK_MAX_LENGTH)
+  assert.doesNotMatch(saved, /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/)
+})
+
 test('flow: skip works on contact and is cannot_skip elsewhere', () => {
   const atContact = run(startBrief(1, T0), [
     choice('bot'), text(LONG_TASK), choice('scratch'), choice('month'), choice('3to7'), choice('self'),
