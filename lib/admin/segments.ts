@@ -1,5 +1,5 @@
 import 'server-only'
-import { sql, type SQL } from 'drizzle-orm'
+import { inArray, sql, type SQL } from 'drizzle-orm'
 import { db } from '@/bot/db/client'
 import type { BroadcastSegmentType } from '@/bot/db/schema'
 
@@ -30,7 +30,7 @@ export function segmentFragment(type: BroadcastSegmentType, params: SegmentParam
     case 'ids': {
       const ids = (params.ids ?? []).filter((n) => Number.isFinite(n))
       if (ids.length === 0) return sql`false`
-      return sql`${ACTIVE} and u.tg_user_id = any(${ids})`
+      return sql`${ACTIVE} and ${inArray(sql`u.tg_user_id`, ids)}`
     }
     default:
       return sql`false`
