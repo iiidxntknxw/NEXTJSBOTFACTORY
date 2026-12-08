@@ -4,7 +4,10 @@ import { eq } from 'drizzle-orm'
 import { db } from '../db/client'
 import { adminNotifications, type LeadRow, type PromocodeRow, type UserRow } from '../db/schema'
 import { BTN } from '../copy/ru'
+import { renderAdminLead } from '../flows/brief-render'
 import { LEAD_CLUSTER_LABEL } from '../flows/lead-labels'
+import type { BriefPromo } from '../flows/promo-rule'
+import type { EntryUtm } from '../types'
 import { formatExpiresAt } from './promocode-service'
 
 const ADMIN_CHAT_ID = process.env.TG_ADMIN_CHAT_ID
@@ -145,6 +148,50 @@ export async function sendLeadNotification(
       leadId: input.lead.id,
       deliveryError: msg.slice(0, 500),
     })
+  }
+}
+
+// Уведомление о заявке нового квиза: метка, причины, текст задачи дословно.
+export async function sendBriefLeadNotification(
+  api: Api,
+  input: { lead: LeadRow; user: UserRow; promo: BriefPromo; entry: EntryUtm | undefined }
+): Promise<void> {
+  if (!ADMIN_CHAT_ID) {
+    console.warn('[admin-notifier] skipping, TG_ADMIN_CHAT_ID not set')
+    return
+  }
+  const { lead, user, promo, entry } = input
+  if (!lead.brief) {
+    console.error('[admin-notifier] lead has no brief, notification skipped:', lead.id)
+    return
+  }
+
+  const text = renderAdminLead({
+    leadId: lead.id,
+    user,
+    brief: lead.brief,
+    promo,
+    entry,
+    createdAt: lead.createdAt,
+  })
+  const keyboard = new InlineKeyboard()
+    .url(BTN.adminConnect, `tg://user?id=${user.tgUserId}`)
+    .text(BTN.adminArchive, `admin:archive:${lead.id}`)
+  if (promo.kind !== 'used') keyboard.row().text(BTN.adminRedeem, `admin:redeem:${promo.id}`)
+
+  try {
+    const sent = await api.sendMessage(ADMIN_CHAT_ID, text, {
+      parse_mode: 'HTML',
+      reply_markup: keyboard,
+      link_preview_options: { is_disabled: true },
+    })
+    await db.insert(adminNotifications).values({ leadId: lead.id, tgMessageId: sent.message_id })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    console.error('[admin-notifier] brief send failed:', msg)
+    await db
+      .insert(adminNotifications)
+      .values({ leadId: lead.id, deliveryError: msg.slice(0, 500) })
   }
 }
 

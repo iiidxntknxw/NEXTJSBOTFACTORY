@@ -1,5 +1,5 @@
 import 'server-only'
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { db } from '../db/client'
 import {
   leads,
@@ -79,6 +79,25 @@ export async function completeQuizSession(
   await db
     .update(quizSessions)
     .set({ answers, completed: true, completedAt: new Date() })
+    .where(eq(quizSessions.id, sessionId))
+}
+
+// Занимает сессию квиза: true только для первого из параллельных запросов, поэтому
+// заявка не создаётся дважды при повторной отправке последнего ответа.
+export async function claimQuizSession(sessionId: number): Promise<boolean> {
+  const rows = await db
+    .update(quizSessions)
+    .set({ completed: true, completedAt: new Date() })
+    .where(and(eq(quizSessions.id, sessionId), eq(quizSessions.completed, false)))
+    .returning({ id: quizSessions.id })
+  return rows.length > 0
+}
+
+// Снимает занятие, если заявку сохранить не удалось: повторная отправка тогда сработает.
+export async function releaseQuizSession(sessionId: number): Promise<void> {
+  await db
+    .update(quizSessions)
+    .set({ completed: false, completedAt: null })
     .where(eq(quizSessions.id, sessionId))
 }
 
