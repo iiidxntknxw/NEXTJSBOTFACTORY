@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '../db/client'
 import { adminNotifications, type LeadRow, type PromocodeRow, type UserRow } from '../db/schema'
 import { BTN } from '../copy/ru'
-import { CLUSTER_LABEL } from '../flows/quiz-questions'
+import { LEAD_CLUSTER_LABEL } from '../flows/lead-labels'
 import { formatExpiresAt } from './promocode-service'
 
 const ADMIN_CHAT_ID = process.env.TG_ADMIN_CHAT_ID
@@ -58,7 +58,7 @@ export function buildAdminMessage(input: AdminNotificationInput): string {
   const userLink = `<a href="tg://user?id=${user.tgUserId}">открыть чат</a>`
   const firstName = escapeHtml(user.firstName ?? '—')
 
-  const clusterLabel = lead.cluster ? CLUSTER_LABEL[lead.cluster] : '—'
+  const clusterLabel = lead.cluster ? LEAD_CLUSTER_LABEL[lead.cluster] : '—'
   const sv = lead.scoreVector ?? { web: 0, bot: 0, miniapp: 0, ai: 0 }
   const total = sv.web + sv.bot + sv.miniapp + sv.ai || 1
   const pct = (n: number) => Math.round((n / total) * 100)
@@ -97,7 +97,7 @@ function getClusterScore(
   cluster: LeadRow['cluster']
 ): number {
   if (!cluster) return 0
-  return sv[cluster]
+  return (sv as Record<string, number>)[cluster] ?? 0
 }
 
 export function buildAdminKeyboard(input: {

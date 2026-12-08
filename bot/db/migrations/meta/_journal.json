@@ -15,6 +15,13 @@
       "when": 1780102749295,
       "tag": "0001_ambiguous_khan",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796732326878,
+      "tag": "0002_brief_lead_column",
+      "breakpoints": true
     }
   ]
 }

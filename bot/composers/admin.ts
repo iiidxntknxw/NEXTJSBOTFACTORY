@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '../db/client'
 import { leads } from '../db/schema'
 import { PROMOCODE_NOT_FOUND, PROMOCODE_REDEEMED_BY } from '../copy/ru'
-import { CLUSTER_LABEL } from '../flows/quiz-questions'
+import { LEAD_CLUSTER_LABEL } from '../flows/lead-labels'
 import {
   findPromocodeByCode,
   formatExpiresAt,
@@ -88,7 +88,7 @@ adminComposer.command('check', async (ctx) => {
   if (lead) {
     lines.push(
       '',
-      `<b>Лид #${lead.id}:</b> ${lead.cluster ? CLUSTER_LABEL[lead.cluster] : '—'}`,
+      `<b>Лид #${lead.id}:</b> ${lead.cluster ? LEAD_CLUSTER_LABEL[lead.cluster] : '—'}`,
       `Статус лида: ${lead.status}`,
       `Источник: ${lead.utmCluster ?? '—'} / ${lead.utmSection ?? '—'}`
     )

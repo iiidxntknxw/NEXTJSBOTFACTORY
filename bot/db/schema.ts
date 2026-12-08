@@ -37,6 +37,25 @@ export type ScoreVector = {
   ai: number
 }
 
+// Значения leads.cluster: старый квиз пишет ServiceCluster, новый ещё 'app' и 'crm'.
+export type LeadCluster = ServiceCluster | 'app' | 'crm'
+
+// Заявка нового квиза (leads.brief). Метка и баллы считаются при создании заявки.
+export type LeadBrief = {
+  version: 2
+  service: string
+  task: string
+  existing: string
+  deadline: string
+  deadlineNote?: string
+  budget: string
+  decider: string
+  contactNote?: string
+  points: number
+  label: 'hot' | 'warm' | 'cold'
+  reasons: string[]
+}
+
 export type LeadStatus = 'new' | 'contacted' | 'archived' | 'won' | 'lost'
 
 // ============================================================
@@ -49,13 +68,14 @@ export const leads = pgTable(
     userId: integer('user_id')
       .notNull()
       .references(() => users.id),
-    cluster: varchar('cluster', { length: 16 }).$type<ServiceCluster>(),
+    cluster: varchar('cluster', { length: 16 }).$type<LeadCluster>(),
     scoreVector: jsonb('score_vector').$type<ScoreVector>(),
     utmCluster: varchar('utm_cluster', { length: 24 }),
     utmSection: varchar('utm_section', { length: 32 }),
     promocodeId: integer('promocode_id'),
     reportText: text('report_text'),
     reportSource: varchar('report_source', { length: 16 }), // 'grok' | 'fallback'
+    brief: jsonb('brief').$type<LeadBrief | null>(),
     status: varchar('status', { length: 16 }).$type<LeadStatus>().default('new').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
@@ -72,6 +92,7 @@ export const leads = pgTable(
 export type QuizAnswerEntry = {
   questionId: string
   answerId: string
+  text?: string
 }
 
 export const quizSessions = pgTable('quiz_sessions', {
