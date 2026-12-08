@@ -5,6 +5,7 @@ import {
   BRIEF_BTN_PRICES,
   BRIEF_BTN_SKIP,
   BRIEF_BTN_WRITE,
+  BRIEF_OLD_QUIZ_ENDED,
   BRIEF_STALE,
   BRIEF_TEXT_ONLY,
   BRIEF_TOO_SHORT,
@@ -28,17 +29,15 @@ import {
 } from '../flows/brief-questions'
 import { renderFinal, renderQuestion } from '../flows/brief-render'
 import { briefServiceFromEntry } from '../flows/entry'
-import { CB_BRIEF_START, briefVisible, legacyQuizTarget, type QuizMode } from '../flows/quiz-mode'
+import { CB_BRIEF_START, isLegacyQuizAnswer, legacyQuizTarget } from '../flows/legacy-quiz'
 import type { FinishBriefInput, FinishBriefResult } from '../services/brief-service'
 import type { MyContext } from '../types'
 
 export { CB_BRIEF_START }
 const CB_ANSWER = /^b:([A-Za-z]+):(.+)$/
-const CB_REVEAL_PDF = 'reveal:pdf' // обработчик живёт в composers/quiz.ts
+const CB_REVEAL_PDF = 'reveal:pdf' // обработчик живёт в composers/pdf.ts
 
 export type BriefDeps = {
-  mode: () => QuizMode
-  isAdmin: (ctx: MyContext) => boolean
   now: () => number
   upsertUser: (input: {
     tgUserId: number
@@ -73,13 +72,17 @@ function finalKeyboard(): InlineKeyboard {
     .url(BRIEF_BTN_WRITE, `tg://user?id=${process.env.TG_ADMIN_USER_ID ?? '0'}`)
 }
 
-// Ставится перед старым квизом. В режиме 'all' подменяет данные старой кнопки квиза на кнопку
-// нового, чтобы старый квиз (и его промокод без правила «один на человека») не открывался.
-export function legacyQuizRedirect(mode: () => QuizMode): Middleware<MyContext> {
+// Ставится перед новым квизом. Старая кнопка начала (она жива в FAQ и в старых сообщениях чата)
+// открывает новый квиз. Кнопке ответа из старого квиза отвечаем коротко: обработчика у неё больше нет.
+export function legacyQuizRedirect(): Middleware<MyContext> {
   return async (ctx, next) => {
     const query = ctx.callbackQuery
     if (query?.data !== undefined) {
-      const target = legacyQuizTarget(query.data, mode())
+      if (isLegacyQuizAnswer(query.data)) {
+        await ctx.answerCallbackQuery({ text: BRIEF_OLD_QUIZ_ENDED })
+        return
+      }
+      const target = legacyQuizTarget(query.data)
       if (target !== undefined) query.data = target
     }
     await next()
@@ -139,7 +142,6 @@ export function createBriefComposer(deps: BriefDeps): Composer<MyContext> {
   composer.callbackQuery(CB_BRIEF_START, async (ctx) => {
     await ctx.answerCallbackQuery()
     if (!ctx.from) return
-    if (!briefVisible(deps.mode(), deps.isAdmin(ctx))) return
     const user = await deps.upsertUser(userInput(ctx))
     const sessionId = await deps.startSession(user.id)
     ctx.session.userId = user.id

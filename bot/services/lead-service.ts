@@ -72,16 +72,6 @@ export async function saveQuizAnswers(
   await db.update(quizSessions).set({ answers }).where(eq(quizSessions.id, sessionId))
 }
 
-export async function completeQuizSession(
-  sessionId: number,
-  answers: QuizAnswerEntry[]
-): Promise<void> {
-  await db
-    .update(quizSessions)
-    .set({ answers, completed: true, completedAt: new Date() })
-    .where(eq(quizSessions.id, sessionId))
-}
-
 // Занимает сессию квиза: true только для первого из параллельных запросов, поэтому
 // заявка не создаётся дважды при повторной отправке последнего ответа.
 export async function claimQuizSession(sessionId: number): Promise<boolean> {

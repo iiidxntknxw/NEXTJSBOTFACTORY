@@ -7,7 +7,7 @@ URL: `https://botfactory.by/admin`. Доступ — только Telegram-ак�
 ## Переменные окружения (Vercel → Production + Preview)
 
 Уже есть: `DATABASE_URL`, `TG_BOT_TOKEN`, `TG_ADMIN_USER_ID`, `TG_ADMIN_CHAT_ID`,
-`WEBHOOK_SECRET`, `BOT_PUBLIC_URL`, `XAI_API_KEY`.
+`WEBHOOK_SECRET`, `BOT_PUBLIC_URL`.
 
 **Добавить два новых** (значения скопировать из локального `.env.local`):
 

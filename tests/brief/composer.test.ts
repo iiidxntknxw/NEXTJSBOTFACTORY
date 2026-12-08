@@ -13,7 +13,6 @@ import {
   BRIEF_USE_BUTTONS,
 } from '../../bot/copy/brief'
 import { BRIEF_STATE_TTL_MS } from '../../bot/flows/brief-flow'
-import type { QuizMode } from '../../bot/flows/quiz-mode'
 import type { BriefPromo } from '../../bot/flows/promo-rule'
 import type { FinishBriefInput, FinishBriefResult } from '../../bot/services/brief-service'
 import { callbackUpdate, makeHarness, textUpdate, voiceUpdate } from './helpers'
@@ -31,8 +30,6 @@ function setup(
   const finishCalls: FinishBriefInput[] = []
   const startCalls: number[] = []
   const deps: BriefDeps = {
-    mode: () => 'all' as QuizMode,
-    isAdmin: () => false,
     now: () => clock.t,
     upsertUser: async (i) => ({
       id: 1,
@@ -224,7 +221,7 @@ test('composer: a failure while finishing replies with the error and keeps the a
   assert.ok(h.lastMessage()!.text.includes('BF-5OFF-ABC234'))
 })
 
-test('composer: in "all" mode a stale old-quiz button opens the new quiz instead', async () => {
+test('composer: a stale old-quiz start button opens the new quiz instead', async () => {
   const { h, startCalls } = setup({}, [], { legacyRedirect: true })
   await h.send(callbackUpdate(UID, 'flow:quiz:start'))
   assert.equal(startCalls.length, 1)
@@ -232,22 +229,19 @@ test('composer: in "all" mode a stale old-quiz button opens the new quiz instead
   assert.deepEqual(h.fellThrough, [])
 })
 
-test('composer: in admin mode the old-quiz button is left for the old quiz', async () => {
-  const { h, startCalls } = setup({ mode: () => 'admin' }, [], { legacyRedirect: true })
-  await h.send(callbackUpdate(UID, 'flow:quiz:start'))
+test('composer: an answer button of the old quiz gets a short note and goes no further', async () => {
+  const { h, startCalls } = setup({}, [], { legacyRedirect: true })
+  await h.send(callbackUpdate(UID, 'q:2:medium'))
+  const answer = h.calls.find((c) => c.method === 'answerCallbackQuery')
+  assert.match(String(answer?.payload.text), /\/start/)
   assert.equal(startCalls.length, 0)
-  assert.deepEqual(h.fellThrough, ['flow:quiz:start'])
+  assert.equal(h.messages().length, 0)
+  assert.deepEqual(h.fellThrough, [])
 })
 
-test('composer: in admin mode the quiz is closed to everyone but the admin', async () => {
-  const closed = setup({ mode: () => 'admin' })
-  await closed.h.send(callbackUpdate(UID, 'flow:brief:start'))
-  assert.equal(closed.h.messages().length, 0)
-  assert.equal(closed.startCalls.length, 0)
-  assert.equal(closed.h.calls.filter((c) => c.method === 'answerCallbackQuery').length, 1)
-
-  const open = setup({ mode: () => 'admin', isAdmin: () => true })
-  await open.h.send(callbackUpdate(UID, 'flow:brief:start'))
-  assert.equal(open.startCalls.length, 1)
-  assert.ok(open.h.lastMessage()!.text.startsWith('Вопрос 1 из 7'))
+test('composer: the quiz is open to everyone', async () => {
+  const { h, startCalls } = setup()
+  await h.send(callbackUpdate(UID, 'flow:brief:start'))
+  assert.equal(startCalls.length, 1)
+  assert.ok(h.lastMessage()!.text.startsWith('Вопрос 1 из 7'))
 })

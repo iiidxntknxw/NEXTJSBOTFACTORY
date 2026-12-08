@@ -35,13 +35,7 @@
 
 ### 4. Grok API key (xAI)
 
-Для AI-персонализации финального отчёта после квиза.
-
-1. Перейдите на https://console.x.ai → войдите аккаунтом X
-2. Меню → **API Keys** → **Create API Key** → имя «BOT FACTORY production»
-3. Скопируйте ключ (формат `xai-...`) → положите как `XAI_API_KEY`
-4. Пополните баланс (минимально $5 хватит на ~5000 лидов) → https://console.x.ai → **Billing**
-5. Альтернатива: если Grok API недоступен / нет ключа — бот будет использовать статичный fallback-шаблон. Воронка работает без Grok, просто без персонализации.
+Больше не нужен: ИИ-отчёт убрали вместе со старым квизом, `XAI_API_KEY` в коде не используется.
 
 ### 5. Neon Postgres
 
@@ -118,7 +112,7 @@ curl "https://abc123.ngrok.io/api/bot/webhook/setup?token=<WEBHOOK_SECRET>"
 
 Vercel Dashboard → проект **nextjsbotfactory** → **Settings** → **Environment Variables**.
 
-Все ключи бота (`TG_BOT_TOKEN`, `TG_ADMIN_CHAT_ID`, `TG_ADMIN_USER_ID`, `XAI_API_KEY`, `DATABASE_URL`, `WEBHOOK_SECRET`, `BOT_PUBLIC_URL`) задайте для **Production** + **Preview** окружений.
+Все ключи бота (`TG_BOT_TOKEN`, `TG_ADMIN_CHAT_ID`, `TG_ADMIN_USER_ID`, `DATABASE_URL`, `WEBHOOK_SECRET`, `BOT_PUBLIC_URL`) задайте для **Production** + **Preview** окружений.
 
 После добавления env — Vercel **не** перезапускает деплой автоматически. Сделайте редеплой вручную: **Deployments** → последний → **⋯** → **Redeploy**.
 
@@ -129,7 +123,6 @@ Vercel Dashboard → проект **nextjsbotfactory** → **Settings** → **En
 - [ ] Bot token получен и в env
 - [ ] Приватный канал создан, бот в нём админ, `TG_ADMIN_CHAT_ID` известен
 - [ ] `TG_ADMIN_USER_ID` известен (свой ID)
-- [ ] Grok API key получен (или принято решение работать без AI на старте)
 - [ ] Neon проект создан, миграции применены
 - [ ] `WEBHOOK_SECRET` сгенерирован
 - [ ] Все env заданы в Vercel

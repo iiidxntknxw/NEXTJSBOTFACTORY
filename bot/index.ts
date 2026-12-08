@@ -4,11 +4,10 @@ import { adminComposer } from './composers/admin'
 import { createBriefComposer, legacyQuizRedirect } from './composers/brief'
 import { faqComposer } from './composers/faq'
 import { membershipComposer } from './composers/membership'
+import { pdfComposer } from './composers/pdf'
 import { promocodeComposer } from './composers/promocode'
-import { quizComposer } from './composers/quiz'
 import { startComposer } from './composers/start'
 import { UNKNOWN_COMMAND } from './copy/ru'
-import { isAdminUserId, quizMode } from './flows/quiz-mode'
 import { attachErrorHandler } from './middleware/error-handler'
 import { PostgresStorageAdapter, getInitialSession } from './middleware/session'
 import { finishBrief } from './services/brief-service'
@@ -46,20 +45,18 @@ export function getBot(): Bot<MyContext> {
   // затем все остальные composers, затем fallback.
   bot.use(adminComposer)
   bot.use(startComposer)
-  // В режиме all кнопка старого квиза (FAQ, старые сообщения чата) ведёт в новый квиз.
-  bot.use(legacyQuizRedirect(() => quizMode(process.env.QUIZ_V2_MODE)))
-  bot.use(quizComposer)
-  // Новый квиз: до faq и fallback, чтобы ловить ответы текстом. QUIZ_V2_MODE: admin или all.
+  // Кнопка старого квиза (FAQ, старые сообщения чата) ведёт в новый квиз.
+  bot.use(legacyQuizRedirect())
+  // Квиз: до faq и fallback, чтобы ловить ответы текстом.
   bot.use(
     createBriefComposer({
-      mode: () => quizMode(process.env.QUIZ_V2_MODE),
-      isAdmin: (ctx) => isAdminUserId(ctx.from?.id),
       now: Date.now,
       upsertUser,
       startSession: startQuizSession,
       finish: finishBrief,
     })
   )
+  bot.use(pdfComposer)
   bot.use(faqComposer)
   bot.use(promocodeComposer)
 

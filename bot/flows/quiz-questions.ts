@@ -89,10 +89,3 @@ export const CLUSTER_LABEL: Record<ServiceCluster, string> = {
   miniapp: 'Telegram Mini App',
   ai: 'AI-интеграция',
 }
-
-export const CLUSTER_HREF: Record<ServiceCluster, string> = {
-  web: '/services/web-development-minsk',
-  bot: '/services/telegram-bots-minsk',
-  miniapp: '/services/mini-apps-minsk',
-  ai: '/services/ai-integration-minsk',
-}

@@ -2,6 +2,7 @@ import 'server-only'
 import { Composer, InlineKeyboard } from 'grammy'
 import { BTN, FAQ_FOOTER_CTA, FAQ_MENU_HEADER } from '../copy/ru'
 import { FAQ, getFaqEntry } from '../flows/faq-entries'
+import { CB_BRIEF_START } from '../flows/legacy-quiz'
 import type { MyContext } from '../types'
 
 export const faqComposer = new Composer<MyContext>()
@@ -20,7 +21,7 @@ function faqMenuKeyboard(): InlineKeyboard {
 
 function faqEntryKeyboard(): InlineKeyboard {
   return new InlineKeyboard()
-    .text(BTN.goToQuiz, 'flow:quiz:start')
+    .text(BTN.goToQuiz, CB_BRIEF_START)
     .row()
     .text(BTN.faq, CB_FAQ_MENU)
     .row()

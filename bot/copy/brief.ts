@@ -10,6 +10,8 @@ export const BRIEF_USE_BUTTONS = 'Выберите вариант кнопкой
 
 export const BRIEF_STALE = 'Этот вопрос уже пройден.'
 
+export const BRIEF_OLD_QUIZ_ENDED = 'Этот квиз обновили. Нажмите /start и пройдите заново.'
+
 export const BRIEF_BTN_START = 'Рассказать о задаче'
 export const BRIEF_BTN_FAQ = 'Задать вопрос'
 export const BRIEF_BTN_SKIP = 'Пропустить'
