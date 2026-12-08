@@ -2,6 +2,7 @@ import 'server-only'
 import type { Context, SessionFlavor } from 'grammy'
 import type { ConversationFlavor } from '@grammyjs/conversations'
 import type { ScoreVector, ServiceCluster } from './db/schema'
+import type { BriefState } from './flows/brief-flow'
 
 export type EntryUtm = {
   cluster: string // 'lm' | 'wb' | 'bt' | 'ma' | 'ai' | 'tr' | 'ct' | 'organic'
@@ -20,6 +21,7 @@ export type QuizState = {
 export type SessionData = {
   entryUtm?: EntryUtm
   quiz?: QuizState
+  brief?: BriefState // новый квиз; отдельный ключ, чтобы не мешать старому
   userId?: number // internal DB user id (cached)
   // for /redeem flow when admin uses force-reply
   pendingRedeemPromocodeId?: number
