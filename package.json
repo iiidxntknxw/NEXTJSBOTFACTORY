@@ -8,6 +8,7 @@
     "start": "next start",
     "start:cpanel": "node app.js",
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
+    "test:brief": "node --conditions=react-server --import tsx --test tests/brief/*.test.ts",
     "pre-release": "powershell -ExecutionPolicy Bypass -File ./scripts/pre-release.ps1",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
