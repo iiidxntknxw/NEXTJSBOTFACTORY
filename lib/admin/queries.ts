@@ -146,7 +146,7 @@ export async function listUsers(filters: {
   const [rows, totalRows] = await Promise.all([
     db.execute(sql`
       select u.id, u.tg_user_id, u.tg_username, u.first_name, u.lang_code,
-             u.is_blocked, u.unsubscribed_at, u.created_at, u.last_seen_at,
+             u.is_blocked, u.unsubscribed_at, u.privacy_consent_at, u.created_at, u.last_seen_at,
              (select count(*)::int from quiz_sessions q where q.user_id = u.id) quiz_count,
              (select count(*)::int from leads l where l.user_id = u.id) lead_count
       from users u
@@ -164,6 +164,7 @@ export async function listUsers(filters: {
     langCode: (r.lang_code as string | null) ?? null,
     isBlocked: Boolean(r.is_blocked),
     unsubscribedAt: r.unsubscribed_at ? new Date(r.unsubscribed_at as string) : null,
+    privacyConsentAt: r.privacy_consent_at ? new Date(r.privacy_consent_at as string) : null,
     createdAt: new Date(r.created_at as string),
     lastSeenAt: new Date(r.last_seen_at as string),
     quizCount: Number(r.quiz_count),

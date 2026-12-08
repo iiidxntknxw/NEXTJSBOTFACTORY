@@ -1,12 +1,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { siteConfig } from '../../lib/site'
 import type { BriefDeps } from '../../bot/composers/brief'
 import { ERROR_GENERIC } from '../../bot/copy/ru'
 import {
   BRIEF_BTN_PDF,
+  BRIEF_BTN_CONSENT,
+  BRIEF_BTN_DECLINE,
   BRIEF_BTN_PRICES,
   BRIEF_BTN_SKIP,
   BRIEF_BTN_WRITE,
+  BRIEF_CONSENT,
+  BRIEF_DECLINED,
   BRIEF_STALE,
   BRIEF_TEXT_ONLY,
   BRIEF_TOO_SHORT,
@@ -29,6 +34,8 @@ function setup(
   const clock = { t: 1_800_000_000_000 }
   const finishCalls: FinishBriefInput[] = []
   const startCalls: number[] = []
+  const consentCalls: number[] = []
+  const consent: { at: Date | null } = { at: new Date() } // по умолчанию клиент уже согласился
   const deps: BriefDeps = {
     now: () => clock.t,
     upsertUser: async (i) => ({
@@ -39,9 +46,14 @@ function setup(
       langCode: i.langCode ?? null,
       isBlocked: false,
       unsubscribedAt: null,
+      privacyConsentAt: consent.at,
       createdAt: new Date(),
       lastSeenAt: new Date(),
     }),
+    recordConsent: async (userId) => {
+      consentCalls.push(userId)
+      consent.at = new Date()
+    },
     startSession: async (userId) => {
       startCalls.push(userId)
       return 99
@@ -54,7 +66,7 @@ function setup(
     },
     ...over,
   }
-  return { h: makeHarness(deps, options), clock, finishCalls, startCalls }
+  return { h: makeHarness(deps, options), clock, finishCalls, startCalls, consent, consentCalls }
 }
 
 async function startAndAnswer(h: ReturnType<typeof makeHarness>, upTo: 'task' | 'contact') {
@@ -244,4 +256,61 @@ test('composer: the quiz is open to everyone', async () => {
   await h.send(callbackUpdate(UID, 'flow:brief:start'))
   assert.equal(startCalls.length, 1)
   assert.ok(h.lastMessage()!.text.startsWith('Вопрос 1 из 7'))
+})
+
+test('consent: a person who has not agreed yet gets the consent message with the policy link, nothing starts', async () => {
+  const { h, startCalls, consent, consentCalls } = setup()
+  consent.at = null
+  await h.send(callbackUpdate(UID, 'flow:brief:start'))
+  const message = h.lastMessage()!
+  assert.ok(message.text.includes(`${siteConfig.url}/privacy`))
+  assert.ok(message.text.includes('Согласен'))
+  assert.deepEqual(
+    message.reply_markup!.inline_keyboard.flat().map((b) => b.callback_data),
+    ['flow:brief:consent', 'flow:brief:decline']
+  )
+  assert.equal(startCalls.length, 0)
+  assert.equal(consentCalls.length, 0)
+})
+
+test('consent: agreeing records it once and opens the first question', async () => {
+  const { h, startCalls, consent, consentCalls } = setup()
+  consent.at = null
+  await h.send(callbackUpdate(UID, 'flow:brief:consent'))
+  assert.deepEqual(consentCalls, [1])
+  assert.equal(startCalls.length, 1)
+  assert.ok(h.lastMessage()!.text.startsWith('Вопрос 1 из 7'))
+})
+
+test('consent: pressing the agree button again records nothing new and starts no second session', async () => {
+  const { h, consent, consentCalls, startCalls } = setup()
+  consent.at = null
+  await h.send(callbackUpdate(UID, 'flow:brief:consent'))
+  await h.send(callbackUpdate(UID, 'flow:brief:consent'))
+  assert.equal(consentCalls.length, 1)
+  assert.equal(startCalls.length, 1)
+})
+
+test('consent: someone who agreed earlier goes straight to the questions, no second ask', async () => {
+  const { h, startCalls, consentCalls } = setup()
+  await h.send(callbackUpdate(UID, 'flow:brief:start'))
+  assert.equal(startCalls.length, 1)
+  assert.equal(consentCalls.length, 0)
+  assert.ok(h.lastMessage()!.text.startsWith('Вопрос 1 из 7'))
+  assert.ok(!h.messages().some((m) => m.text.includes('Согласен')))
+})
+
+test('consent: declining starts nothing, records nothing and says how to come back', async () => {
+  const { h, startCalls, consent, consentCalls } = setup()
+  consent.at = null
+  await h.send(callbackUpdate(UID, 'flow:brief:decline'))
+  assert.equal(startCalls.length, 0)
+  assert.equal(consentCalls.length, 0)
+  assert.match(h.lastMessage()!.text, /\/start/)
+})
+
+test('consent: the wording has no dashes', () => {
+  for (const text of [BRIEF_CONSENT(siteConfig.url), BRIEF_BTN_CONSENT, BRIEF_BTN_DECLINE, BRIEF_DECLINED]) {
+    assert.doesNotMatch(text, /[—–]/)
+  }
 })

@@ -18,3 +18,17 @@ export const BRIEF_BTN_SKIP = 'Пропустить'
 export const BRIEF_BTN_PDF = 'Скачать PDF-чеклист'
 export const BRIEF_BTN_PRICES = 'Ориентиры по стоимости'
 export const BRIEF_BTN_WRITE = 'Написать нам'
+
+export const BRIEF_CONSENT = (siteUrl: string): string =>
+  `Перед вопросами нужно ваше согласие.
+
+Мы сохраним ваши ответы и контакт, если вы его оставите, чтобы подготовить предложение и связаться с вами. Копия приходит нам в рабочий чат в Telegram. Данные хранятся, пока вы не отзовёте согласие. Подробности и порядок отзыва в <a href="${siteUrl}/privacy">политике конфиденциальности</a>.
+
+Нажимая «Согласен», вы даёте согласие на обработку этих данных.`
+
+export const BRIEF_BTN_CONSENT = 'Согласен'
+
+export const BRIEF_BTN_DECLINE = 'Не согласен'
+
+export const BRIEF_DECLINED =
+  'Хорошо, ничего не сохраняем. Если передумаете, нажмите /start. Написать нам можно и напрямую, контакты есть на сайте.'

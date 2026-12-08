@@ -8,7 +8,7 @@ const UID = 4242
 const unused = async () => {
   throw new Error('not used by the PDF button')
 }
-const deps: BriefDeps = { now: Date.now, upsertUser: unused, startSession: unused, finish: unused }
+const deps: BriefDeps = { now: Date.now, upsertUser: unused, recordConsent: unused, startSession: unused, finish: unused }
 
 test('pdf: the PDF button of the quiz result sends the checklist to the same chat', async () => {
   const sent: number[] = []

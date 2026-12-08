@@ -11,7 +11,7 @@ import { UNKNOWN_COMMAND } from './copy/ru'
 import { attachErrorHandler } from './middleware/error-handler'
 import { PostgresStorageAdapter, getInitialSession } from './middleware/session'
 import { finishBrief } from './services/brief-service'
-import { startQuizSession, upsertUser } from './services/lead-service'
+import { recordConsent, startQuizSession, upsertUser } from './services/lead-service'
 import type { MyContext } from './types'
 
 let cachedBot: Bot<MyContext> | null = null
@@ -52,6 +52,7 @@ export function getBot(): Bot<MyContext> {
     createBriefComposer({
       now: Date.now,
       upsertUser,
+      recordConsent,
       startSession: startQuizSession,
       finish: finishBrief,
     })

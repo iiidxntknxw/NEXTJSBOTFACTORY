@@ -1,5 +1,5 @@
 import 'server-only'
-import { and, eq, sql } from 'drizzle-orm'
+import { and, eq, isNull, sql } from 'drizzle-orm'
 import { db } from '../db/client'
 import {
   leads,
@@ -41,6 +41,14 @@ export async function upsertUser(input: {
     })
     .returning()
   return row
+}
+
+// Время согласия на обработку данных квиза. Уже данное согласие не перезаписывается.
+export async function recordConsent(userId: number): Promise<void> {
+  await db
+    .update(users)
+    .set({ privacyConsentAt: new Date() })
+    .where(and(eq(users.id, userId), isNull(users.privacyConsentAt)))
 }
 
 export async function findUserById(id: number): Promise<UserRow | null> {

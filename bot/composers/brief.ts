@@ -1,10 +1,14 @@
 import { Composer, InlineKeyboard, type Middleware } from 'grammy'
 import { siteConfig } from '../../lib/site'
 import {
+  BRIEF_BTN_CONSENT,
+  BRIEF_BTN_DECLINE,
   BRIEF_BTN_PDF,
   BRIEF_BTN_PRICES,
   BRIEF_BTN_SKIP,
   BRIEF_BTN_WRITE,
+  BRIEF_CONSENT,
+  BRIEF_DECLINED,
   BRIEF_OLD_QUIZ_ENDED,
   BRIEF_STALE,
   BRIEF_TEXT_ONLY,
@@ -35,6 +39,8 @@ import type { MyContext } from '../types'
 
 export { CB_BRIEF_START }
 const CB_ANSWER = /^b:([A-Za-z]+):(.+)$/
+const CB_CONSENT = 'flow:brief:consent'
+const CB_DECLINE = 'flow:brief:decline'
 const CB_REVEAL_PDF = 'reveal:pdf' // обработчик живёт в composers/pdf.ts
 
 export type BriefDeps = {
@@ -45,6 +51,7 @@ export type BriefDeps = {
     firstName?: string | null
     langCode?: string | null
   }) => Promise<UserRow>
+  recordConsent: (userId: number) => Promise<void>
   startSession: (userId: number) => Promise<number>
   finish: (input: FinishBriefInput) => Promise<FinishBriefResult | null>
 }
@@ -61,6 +68,10 @@ function userInput(ctx: MyContext) {
     firstName: from.first_name ?? null,
     langCode: from.language_code ?? null,
   }
+}
+
+function consentKeyboard(): InlineKeyboard {
+  return new InlineKeyboard().text(BRIEF_BTN_CONSENT, CB_CONSENT).row().text(BRIEF_BTN_DECLINE, CB_DECLINE)
 }
 
 function finalKeyboard(): InlineKeyboard {
@@ -139,14 +150,45 @@ export function createBriefComposer(deps: BriefDeps): Composer<MyContext> {
     await sendQuestion(ctx, result.state)
   }
 
-  composer.callbackQuery(CB_BRIEF_START, async (ctx) => {
-    await ctx.answerCallbackQuery()
-    if (!ctx.from) return
-    const user = await deps.upsertUser(userInput(ctx))
+  async function beginQuiz(ctx: MyContext, user: UserRow): Promise<void> {
     const sessionId = await deps.startSession(user.id)
     ctx.session.userId = user.id
     ctx.session.brief = startBrief(sessionId, deps.now())
     await sendQuestion(ctx, ctx.session.brief)
+  }
+
+  // Без согласия на обработку данных квиз не начинается: сначала спрашиваем его.
+  composer.callbackQuery(CB_BRIEF_START, async (ctx) => {
+    await ctx.answerCallbackQuery()
+    if (!ctx.from) return
+    const user = await deps.upsertUser(userInput(ctx))
+    if (user.privacyConsentAt) {
+      await beginQuiz(ctx, user)
+      return
+    }
+    ctx.session.userId = user.id
+    await ctx.reply(BRIEF_CONSENT(siteConfig.url), {
+      parse_mode: 'HTML',
+      reply_markup: consentKeyboard(),
+      link_preview_options: { is_disabled: true },
+    })
+  })
+
+  composer.callbackQuery(CB_CONSENT, async (ctx) => {
+    await ctx.answerCallbackQuery()
+    if (!ctx.from) return
+    await ctx.editMessageReplyMarkup().catch(() => undefined) // убрать кнопки согласия
+    const user = await deps.upsertUser(userInput(ctx))
+    if (!user.privacyConsentAt) await deps.recordConsent(user.id)
+    // Повторное нажатие не начинает второй квиз, пока первый идёт.
+    if (ctx.session.brief && !isExpired(ctx.session.brief, deps.now())) return
+    await beginQuiz(ctx, user)
+  })
+
+  composer.callbackQuery(CB_DECLINE, async (ctx) => {
+    await ctx.answerCallbackQuery()
+    await ctx.editMessageReplyMarkup().catch(() => undefined)
+    await ctx.reply(BRIEF_DECLINED)
   })
 
   composer.callbackQuery(CB_ANSWER, async (ctx) => {

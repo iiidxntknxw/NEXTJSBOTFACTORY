@@ -24,6 +24,8 @@ export const users = pgTable('users', {
   langCode: varchar('lang_code', { length: 8 }),
   isBlocked: boolean('is_blocked').default(false).notNull(),
   unsubscribedAt: timestamp('unsubscribed_at', { withTimezone: true }),
+  // Когда человек нажал «Согласен» перед квизом. Пусто, если не соглашался.
+  privacyConsentAt: timestamp('privacy_consent_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).defaultNow().notNull(),
 })
