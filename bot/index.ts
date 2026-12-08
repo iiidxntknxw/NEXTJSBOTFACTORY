@@ -1,14 +1,18 @@
 import 'server-only'
 import { Bot, session } from 'grammy'
 import { adminComposer } from './composers/admin'
+import { createBriefComposer } from './composers/brief'
 import { faqComposer } from './composers/faq'
 import { membershipComposer } from './composers/membership'
 import { promocodeComposer } from './composers/promocode'
 import { quizComposer } from './composers/quiz'
 import { startComposer } from './composers/start'
 import { UNKNOWN_COMMAND } from './copy/ru'
+import { isAdminUserId, quizMode } from './flows/quiz-mode'
 import { attachErrorHandler } from './middleware/error-handler'
 import { PostgresStorageAdapter, getInitialSession } from './middleware/session'
+import { finishBrief } from './services/brief-service'
+import { startQuizSession, upsertUser } from './services/lead-service'
 import type { MyContext } from './types'
 
 let cachedBot: Bot<MyContext> | null = null
@@ -43,6 +47,17 @@ export function getBot(): Bot<MyContext> {
   bot.use(adminComposer)
   bot.use(startComposer)
   bot.use(quizComposer)
+  // Новый квиз: до faq и fallback, чтобы ловить ответы текстом. QUIZ_V2_MODE: admin или all.
+  bot.use(
+    createBriefComposer({
+      mode: () => quizMode(process.env.QUIZ_V2_MODE),
+      isAdmin: (ctx) => isAdminUserId(ctx.from?.id),
+      now: Date.now,
+      upsertUser,
+      startSession: startQuizSession,
+      finish: finishBrief,
+    })
+  )
   bot.use(faqComposer)
   bot.use(promocodeComposer)
 

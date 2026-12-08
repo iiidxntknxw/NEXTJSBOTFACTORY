@@ -1,17 +1,41 @@
 import 'server-only'
 import { Composer, InlineKeyboard } from 'grammy'
-import { BTN, WELCOME } from '../copy/ru'
+import { WELCOME } from '../copy/ru'
 import { upsertUser } from '../services/lead-service'
-import { decodeStartPayload } from '../flows/entry'
+import { renderWelcome } from '../flows/brief-render'
+import { decodeStartPayload, entryPageName } from '../flows/entry'
+import { briefVisible, isAdminUserId, quizMode } from '../flows/quiz-mode'
+import { welcomeButtons } from '../flows/welcome'
 import type { MyContext } from '../types'
 
 export const startComposer = new Composer<MyContext>()
 
-function welcomeKeyboard(): InlineKeyboard {
-  return new InlineKeyboard()
-    .text(BTN.startQuiz, 'flow:quiz:start')
-    .row()
-    .text(BTN.faq, 'flow:faq:menu')
+// Текст и клавиатура приветствия. Режим читается при каждом обращении, чтобы смена
+// QUIZ_V2_MODE работала сразу после перевыкладки.
+function welcomeFor(ctx: MyContext) {
+  const mode = quizMode(process.env.QUIZ_V2_MODE)
+  const admin = isAdminUserId(ctx.from?.id)
+
+  const keyboard = new InlineKeyboard()
+  welcomeButtons(mode, admin).forEach((button, index) => {
+    if (index > 0) keyboard.row()
+    keyboard.text(button.text, button.callback)
+  })
+
+  if (briefVisible(mode, admin)) {
+    return {
+      text: renderWelcome(ctx.from?.first_name, entryPageName(ctx.session.entryUtm)),
+      options: {
+        reply_markup: keyboard,
+        parse_mode: 'HTML' as const,
+        link_preview_options: { is_disabled: true },
+      },
+    }
+  }
+  return {
+    text: WELCOME(ctx.from?.first_name),
+    options: { reply_markup: keyboard, parse_mode: 'Markdown' as const },
+  }
 }
 
 startComposer.command('start', async (ctx) => {
@@ -19,6 +43,7 @@ startComposer.command('start', async (ctx) => {
   const entry = decodeStartPayload(typeof payloadRaw === 'string' ? payloadRaw : undefined)
 
   ctx.session.entryUtm = entry
+  ctx.session.brief = undefined // /start начинает разговор заново
 
   // Фиксируем пользователя сразу на /start — даже если он не пойдёт в квиз.
   if (ctx.from) {
@@ -35,26 +60,17 @@ startComposer.command('start', async (ctx) => {
     }
   }
 
-  const firstName = ctx.from?.first_name
-  await ctx.reply(WELCOME(firstName), {
-    reply_markup: welcomeKeyboard(),
-    parse_mode: 'Markdown',
-  })
+  const { text, options } = welcomeFor(ctx)
+  await ctx.reply(text, options)
 })
 
 // Когда пользователь жмёт "В меню" из любого ветка
 startComposer.callbackQuery('flow:menu', async (ctx) => {
   await ctx.answerCallbackQuery()
-  const firstName = ctx.from?.first_name
+  const { text, options } = welcomeFor(ctx)
   try {
-    await ctx.editMessageText(WELCOME(firstName), {
-      reply_markup: welcomeKeyboard(),
-      parse_mode: 'Markdown',
-    })
+    await ctx.editMessageText(text, options)
   } catch {
-    await ctx.reply(WELCOME(firstName), {
-      reply_markup: welcomeKeyboard(),
-      parse_mode: 'Markdown',
-    })
+    await ctx.reply(text, options)
   }
 })
