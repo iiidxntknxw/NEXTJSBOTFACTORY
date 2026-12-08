@@ -18,7 +18,9 @@ const CLUSTER_LABEL: Record<string, string> = {
   web: 'Сайты',
   bot: 'Боты',
   miniapp: 'Mini Apps',
-  ai: 'AI',
+  ai: 'Интеграции и ИИ',
+  app: 'Приложения',
+  crm: 'CRM',
 }
 
 function ymd(d: Date): string {

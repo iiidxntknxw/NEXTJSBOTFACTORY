@@ -2,13 +2,15 @@ import Link from 'next/link'
 import { requireAdminPage } from '@/lib/admin/guard'
 import { listLeads } from '@/lib/admin/queries'
 import {
+  BRIEF_LABEL_BADGE,
   CLUSTER_LABEL_SHORT,
   LEAD_STATUS_BADGE,
   LEAD_STATUS_LABEL,
   LEAD_STATUS_ORDER,
   fmtMinsk,
 } from '@/lib/admin/labels'
-import type { LeadStatus, ServiceCluster } from '@/bot/db/schema'
+import { BRIEF_LABEL_RU } from '@/bot/flows/brief-label'
+import type { LeadCluster, LeadStatus } from '@/bot/db/schema'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,7 +22,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const page = Number(sp.page ?? '1') || 1
   const { items, total, pageSize } = await listLeads({
     status: (sp.status as LeadStatus) || undefined,
-    cluster: (sp.cluster as ServiceCluster) || undefined,
+    cluster: (sp.cluster as LeadCluster) || undefined,
     q: sp.q,
     page,
   })
@@ -91,10 +93,19 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
               <span className="truncate text-sm font-medium">
                 {l.firstName || (l.tgUsername ? '@' + l.tgUsername : 'id ' + l.tgUserId)}
               </span>
-              <span
-                className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] ${LEAD_STATUS_BADGE[l.status] ?? ''}`}
-              >
-                {LEAD_STATUS_LABEL[l.status] ?? l.status}
+              <span className="flex shrink-0 items-center gap-1">
+                {l.briefLabel && BRIEF_LABEL_BADGE[l.briefLabel] && (
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[10px] ${BRIEF_LABEL_BADGE[l.briefLabel]}`}
+                  >
+                    {BRIEF_LABEL_RU[l.briefLabel]}
+                  </span>
+                )}
+                <span
+                  className={`rounded px-1.5 py-0.5 text-[10px] ${LEAD_STATUS_BADGE[l.status] ?? ''}`}
+                >
+                  {LEAD_STATUS_LABEL[l.status] ?? l.status}
+                </span>
               </span>
             </div>
             <div className="mt-1 flex items-center gap-2 text-[11px] text-white/45">

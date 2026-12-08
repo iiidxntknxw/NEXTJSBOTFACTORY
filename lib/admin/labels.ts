@@ -1,4 +1,6 @@
 // Плейн-лейблы (без server-only) — годятся и для server, и для client компонентов.
+import { LEAD_CLUSTER_SHORT } from '../../bot/flows/lead-labels'
+
 export const LEAD_STATUS_LABEL: Record<string, string> = {
   new: 'Новый',
   contacted: 'В работе',
@@ -17,11 +19,13 @@ export const LEAD_STATUS_BADGE: Record<string, string> = {
   archived: 'bg-white/10 text-white/50',
 }
 
-export const CLUSTER_LABEL_SHORT: Record<string, string> = {
-  web: 'Сайт',
-  bot: 'Бот',
-  miniapp: 'Mini App',
-  ai: 'AI',
+export const CLUSTER_LABEL_SHORT: Record<string, string> = { ...LEAD_CLUSTER_SHORT }
+
+// Метка заявки нового квиза: горячий, тёплый, холодный.
+export const BRIEF_LABEL_BADGE: Record<'hot' | 'warm' | 'cold', string> = {
+  hot: 'bg-orange-500/20 text-orange-300',
+  warm: 'bg-amber-500/15 text-amber-200',
+  cold: 'bg-white/10 text-white/55',
 }
 
 export const BROADCAST_STATUS_LABEL: Record<string, string> = {

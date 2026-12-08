@@ -7,17 +7,19 @@ import {
   promocodes,
   quizSessions,
   users,
+  type LeadCluster,
   type LeadStatus,
   type PromocodeRow,
   type QuizAnswerEntry,
-  type ServiceCluster,
   type UserRow,
 } from '@/bot/db/schema'
+import type { BriefLabel } from '@/bot/flows/brief-label'
 import { getOption, getQuestionById } from '@/bot/flows/quiz-questions'
 
 export type LeadListItem = {
   id: number
-  cluster: ServiceCluster | null
+  cluster: LeadCluster | null
+  briefLabel: BriefLabel | null // метка заявки нового квиза, у старых лидов пусто
   status: LeadStatus
   createdAt: Date
   utmCluster: string | null
@@ -29,7 +31,7 @@ export type LeadListItem = {
 
 export type LeadListFilters = {
   status?: LeadStatus
-  cluster?: ServiceCluster
+  cluster?: LeadCluster
   q?: string
   page?: number
   pageSize?: number
@@ -56,6 +58,7 @@ export async function listLeads(
       .select({
         id: leads.id,
         cluster: leads.cluster,
+        briefLabel: sql<BriefLabel | null>`${leads.brief}->>'label'`,
         status: leads.status,
         createdAt: leads.createdAt,
         utmCluster: leads.utmCluster,
@@ -103,8 +106,10 @@ export async function getLeadDetail(leadId: number): Promise<LeadDetail | null> 
     .orderBy(desc(quizSessions.startedAt))
     .limit(1)
 
+  // У заявок нового квиза ответы показывает блок «Заявка»: идентификаторы вопросов budget и
+  // deadline совпадают со старым квизом, подстановка старых подписей дала бы неверный текст.
   const answers: LeadDetail['answers'] = []
-  const entries: QuizAnswerEntry[] = qs?.answers ?? []
+  const entries: QuizAnswerEntry[] = lead.brief ? [] : (qs?.answers ?? [])
   for (const a of entries) {
     const q = getQuestionById(a.questionId)
     const opt = getOption(a.questionId, a.answerId)
