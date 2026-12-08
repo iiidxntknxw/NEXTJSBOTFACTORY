@@ -1,18 +1,15 @@
 import 'server-only'
 import { Composer } from 'grammy'
-import { PROMOCODE_LINE, PROMOCODE_REGEN_SUCCESS } from '../copy/ru'
+import { PROMOCODE_LINE, PROMO_HINT_NO_CODE, PROMO_USED } from '../copy/ru'
+import { decideBriefPromo } from '../flows/promo-rule'
 import { findUserByTgId } from '../services/lead-service'
-import {
-  findActiveByUserId,
-  formatExpiresAt,
-  issuePromocode,
-} from '../services/promocode-service'
+import { formatExpiresAt, listPromoRecords } from '../services/promocode-service'
 import type { MyContext } from '../types'
 
 export const promocodeComposer = new Composer<MyContext>()
 
-// /promo — пользователь запрашивает (пере)выпуск кода.
-// Если активный есть — показываем его; если нет — выпускаем новый.
+// /promo — показывает действующий код. Новые коды здесь не выпускаются:
+// код выдаётся в конце квиза тем, кто рассказал о задаче.
 promocodeComposer.command('promo', async (ctx) => {
   if (!ctx.from) return
   const user = await findUserByTgId(ctx.from.id)
@@ -21,16 +18,12 @@ promocodeComposer.command('promo', async (ctx) => {
     return
   }
 
-  const active = await findActiveByUserId(user.id)
-  if (active) {
-    await ctx.reply(PROMOCODE_LINE(active.code, formatExpiresAt(active.expiresAt)), {
+  const decision = decideBriefPromo(await listPromoRecords(user.id), new Date())
+  if (decision.action === 'reuse') {
+    await ctx.reply(PROMOCODE_LINE(decision.code, formatExpiresAt(decision.expiresAt)), {
       parse_mode: 'Markdown',
     })
     return
   }
-
-  const issued = await issuePromocode({ userId: user.id })
-  await ctx.reply(PROMOCODE_REGEN_SUCCESS(issued.code, formatExpiresAt(issued.expiresAt)), {
-    parse_mode: 'Markdown',
-  })
+  await ctx.reply(decision.action === 'used' ? PROMO_USED : PROMO_HINT_NO_CODE)
 })

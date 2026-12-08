@@ -32,6 +32,11 @@ export const PROMOCODE_NOT_FOUND = 'Промокод не найден.'
 
 export const PROMOCODE_REDEEMED_BY = (note: string): string => `Промокод погашен. Заметка: ${note}`
 
+export const PROMO_HINT_NO_CODE =
+  'Промокод выдаётся тем, кто рассказал нам о задаче. Нажмите /start и ответьте на вопросы.'
+
+export const PROMO_USED = 'Скидку по промокоду вы уже получили, поэтому новый код мы не выдаём.'
+
 export const PDF_CAPTION =
   'Чеклист запуска цифрового продукта — структурированный гайд от BOT FACTORY.'
 

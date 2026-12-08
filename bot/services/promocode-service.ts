@@ -3,6 +3,13 @@ import { and, eq, isNull } from 'drizzle-orm'
 import { customAlphabet } from 'nanoid'
 import { db } from '../db/client'
 import { promocodes, type PromocodeRow } from '../db/schema'
+import {
+  BRIEF_PROMO_DAYS,
+  BRIEF_PROMO_PCT,
+  decideBriefPromo,
+  type BriefPromo,
+  type PromoRecord,
+} from '../flows/promo-rule'
 
 // Алфавит без 0/O/1/I/L — чтобы избежать путаницы при ручном вводе founder'ом.
 const NANO_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
@@ -100,6 +107,34 @@ export async function findActiveByUserId(userId: number): Promise<PromocodeRow |
   if (active.length === 0) return null
   active.sort((a, b) => b.expiresAt.getTime() - a.expiresAt.getTime())
   return active[0]
+}
+
+export async function listPromoRecords(userId: number): Promise<PromoRecord[]> {
+  return db
+    .select({
+      id: promocodes.id,
+      code: promocodes.code,
+      redeemedAt: promocodes.redeemedAt,
+      expiresAt: promocodes.expiresAt,
+    })
+    .from(promocodes)
+    .where(eq(promocodes.userId, userId))
+}
+
+// Промокод за рассказ о задаче: действующий показывается тот же, использованный
+// не выдаётся заново, иначе выпускается новый на 30 дней.
+export async function resolveBriefPromocode(userId: number): Promise<BriefPromo> {
+  const decision = decideBriefPromo(await listPromoRecords(userId), new Date())
+  if (decision.action === 'reuse') {
+    return { kind: 'reused', id: decision.id, code: decision.code, expiresAt: decision.expiresAt }
+  }
+  if (decision.action === 'used') return { kind: 'used' }
+  const issued = await issuePromocode({
+    userId,
+    discountPct: BRIEF_PROMO_PCT,
+    validDays: BRIEF_PROMO_DAYS,
+  })
+  return { kind: 'issued', id: issued.id, code: issued.code, expiresAt: issued.expiresAt }
 }
 
 export function formatExpiresAt(date: Date): string {
