@@ -106,8 +106,8 @@ test('questions: texts have no dashes and no emoji', () => {
 
 test('questions: step numbers', () => {
   assert.equal(BRIEF_TOTAL_STEPS, 7)
-  const numbers = (['service', 'task', 'existing', 'deadline', 'deadlineNote', 'budget', 'decider', 'contact'] as const).map(stepNumber)
-  assert.deepEqual(numbers, [1, 2, 3, 4, 4, 5, 6, 7])
+  const numbers = (['service', 'existing', 'deadline', 'deadlineNote', 'budget', 'task', 'decider', 'contact'] as const).map(stepNumber)
+  assert.deepEqual(numbers, [1, 2, 3, 3, 4, 5, 6, 7])
 })
 
 test('questions: preferred service goes first, other steps keep their order', () => {

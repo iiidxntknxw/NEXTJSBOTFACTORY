@@ -20,7 +20,8 @@ export const PROMO_USED = 'Скидку по промокоду вы уже по
 export const PDF_CAPTION =
   'Чеклист запуска цифрового продукта — структурированный гайд от BOT FACTORY.'
 
-export const FAQ_MENU_HEADER = 'Что вас интересует?'
+export const FAQ_MENU_HEADER =
+  'Выберите готовый ответ или напишите свой вопрос прямо сюда. Мы прочитаем и ответим.'
 
 export const FAQ_FOOTER_CTA = '_Готовы перейти к делу?_'
 
@@ -36,7 +37,7 @@ export const ERROR_GENERIC =
 export const BTN = {
   faq: '💬 Задать вопрос',
   backToMenu: '← В меню',
-  goToQuiz: '🎯 Пройти квиз',
+  goToQuiz: '🎯 Пройти опрос',
   getPromocode: '🎟 Получить промокод',
   // Админ
   adminConnect: '💬 Связаться',

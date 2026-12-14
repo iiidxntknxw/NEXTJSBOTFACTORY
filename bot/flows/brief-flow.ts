@@ -61,8 +61,6 @@ function isChoiceStep(step: BriefStep): step is BriefChoiceStep {
 function nextStep(step: BriefStep, answers: Partial<BriefAnswers>): BriefStep | null {
   switch (step) {
     case 'service':
-      return 'task'
-    case 'task':
       return 'existing'
     case 'existing':
       return 'deadline'
@@ -70,7 +68,11 @@ function nextStep(step: BriefStep, answers: Partial<BriefAnswers>): BriefStep | 
       return answers.deadline === 'date' ? 'deadlineNote' : 'budget'
     case 'deadlineNote':
       return 'budget'
+    // Описание задачи идёт после лёгких вопросов с кнопками. Сразу за ним снова кнопки:
+    // иначе второе сообщение с описанием записалось бы в контакт.
     case 'budget':
+      return 'task'
+    case 'task':
       return 'decider'
     case 'decider':
       return 'contact'

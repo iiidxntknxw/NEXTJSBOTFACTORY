@@ -13,10 +13,10 @@ function finished(service: string, extra: BriefInput[] = []): BriefState {
   let s = startBrief(5, T0)
   const inputs = [
     choice(service),
-    text('Нужен бот для приёма заявок из Telegram'),
     choice('scratch'),
     choice('month'),
     choice('3to7'),
+    text('Нужен бот для приёма заявок из Telegram'),
     choice('self'),
     ...extra,
   ]

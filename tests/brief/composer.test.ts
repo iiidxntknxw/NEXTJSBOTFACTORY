@@ -72,11 +72,11 @@ function setup(
 async function startAndAnswer(h: ReturnType<typeof makeHarness>, upTo: 'task' | 'contact') {
   await h.send(callbackUpdate(UID, 'flow:brief:start'))
   await h.send(callbackUpdate(UID, 'b:service:bot'))
-  if (upTo === 'task') return
-  await h.send(textUpdate(UID, TASK))
   await h.send(callbackUpdate(UID, 'b:existing:scratch'))
   await h.send(callbackUpdate(UID, 'b:deadline:month'))
   await h.send(callbackUpdate(UID, 'b:budget:3to7'))
+  if (upTo === 'task') return
+  await h.send(textUpdate(UID, TASK))
   await h.send(callbackUpdate(UID, 'b:decider:self'))
 }
 
@@ -313,4 +313,15 @@ test('consent: the wording has no dashes', () => {
   for (const text of [BRIEF_CONSENT(siteConfig.url), BRIEF_BTN_CONSENT, BRIEF_BTN_DECLINE, BRIEF_DECLINED]) {
     assert.doesNotMatch(text, /[—–]/)
   }
+})
+
+test('composer: a task sent in two messages does not end up in the contact field', async () => {
+  const { h, finishCalls } = setup()
+  await startAndAnswer(h, 'task')
+  await h.send(textUpdate(UID, TASK))
+  await h.send(textUpdate(UID, 'И ещё нужна выгрузка в 1С, телефон не указываю'))
+  const brief = (await h.session(UID))?.brief
+  assert.equal(brief?.step, 'decider')
+  assert.equal(brief?.answers.contactNote, undefined)
+  assert.equal(finishCalls.length, 0)
 })

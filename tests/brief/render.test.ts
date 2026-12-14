@@ -109,10 +109,19 @@ test('render: a cut never leaves half an HTML entity', () => {
   assert.doesNotMatch(task, /&l?t?$/m)
 })
 
-test('render: welcome has the privacy link, the page line only for services', () => {
+test('render: welcome links the policy without asking for consent, the consent step does that', () => {
+  const plain = renderWelcome(null, null)
+  assert.ok(plain.includes('botfactory.by/privacy'))
+  assert.doesNotMatch(plain, /соглаша|согласи/i)
+})
+
+test('render: welcome says a question can simply be written', () => {
+  assert.match(renderWelcome(null, null), /напишите (его )?сюда/)
+})
+
+test('render: welcome greets by name, the page line only for services', () => {
   const plain = renderWelcome(null, null)
   assert.ok(plain.startsWith('Здравствуйте. Это бот BOTFACTORY.'))
-  assert.ok(plain.includes('botfactory.by/privacy'))
   assert.ok(!plain.includes('Вы смотрели страницу'))
   const withPage = renderWelcome('Анна', 'Боты')
   assert.ok(withPage.startsWith('Здравствуйте, Анна. Это бот BOTFACTORY.'))
@@ -123,7 +132,7 @@ test('render: welcome has the privacy link, the page line only for services', ()
 
 test('render: final shows the code and expiry, and no code when already used', () => {
   const ok = renderFinal({ firstName: 'Анна', answers: answers(), promo: issued })
-  assert.ok(ok.startsWith('Спасибо, Анна. Мы прочитали ваши ответы и напишем вам сами.'))
+  assert.ok(ok.startsWith('Спасибо, Анна. Мы получили ваши ответы, прочитаем и напишем вам.'))
   assert.ok(ok.includes('Ваш промокод на скидку 5%: <code>BF-5OFF-ABC234</code>'))
   assert.ok(ok.includes('Действует до 07.01.2027. Назовите его, когда будем обсуждать договор.'))
   assert.ok(ok.includes('Нужно: Бот в Telegram, Viber или WhatsApp'))
@@ -142,9 +151,10 @@ test('render: the recap cuts the task at 200 characters', () => {
   assert.ok(!out.includes('я'.repeat(201)))
 })
 
-test('render: questions are numbered, the deadline note shares number 4', () => {
+test('render: questions are numbered, the deadline note shares number 3', () => {
   assert.ok(renderQuestion('service').startsWith('Вопрос 1 из 7\n\n<b>Что нужно сделать?</b>'))
-  assert.ok(renderQuestion('deadlineNote').startsWith('Вопрос 4 из 7'))
+  assert.ok(renderQuestion('deadlineNote').startsWith('Вопрос 3 из 7'))
+  assert.ok(renderQuestion('task').startsWith('Вопрос 5 из 7'))
   assert.ok(renderQuestion('contact').startsWith('Вопрос 7 из 7'))
 })
 

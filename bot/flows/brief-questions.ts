@@ -73,11 +73,11 @@ export const BRIEF_TEXT_PROMPTS: Record<BriefTextStep, string> = {
 
 const STEP_NUMBER: Record<BriefStep, number> = {
   service: 1,
-  task: 2,
-  existing: 3,
-  deadline: 4,
-  deadlineNote: 4,
-  budget: 5,
+  existing: 2,
+  deadline: 3,
+  deadlineNote: 3,
+  budget: 4,
+  task: 5,
   decider: 6,
   contact: 7,
 }

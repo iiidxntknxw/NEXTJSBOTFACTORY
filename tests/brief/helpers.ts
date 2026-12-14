@@ -60,7 +60,7 @@ export const callbackUpdate = (userId: number, data: string) => ({
 
 // Настоящий grammY с перехватом вызовов Telegram и сессией в памяти. Всё, что не
 // обработал композер квиза, попадает в fellThrough: так видно, что вызван next().
-export function makeHarness(deps: BriefDeps, options: { legacyRedirect?: boolean; extra?: Middleware<MyContext>[] } = {}) {
+export function makeHarness(deps: BriefDeps, options: { legacyRedirect?: boolean; extra?: Middleware<MyContext>[]; fail?: (method: string) => boolean } = {}) {
   const calls: ApiCall[] = []
   const fellThrough: string[] = []
   const storage = new MemorySessionStorage<SessionData>()
@@ -69,6 +69,7 @@ export function makeHarness(deps: BriefDeps, options: { legacyRedirect?: boolean
   const bot = new Bot<MyContext>('1:test', { botInfo })
   bot.api.config.use(async (_prev, method, payload) => {
     calls.push({ method, payload: payload as Record<string, unknown> })
+    if (options.fail?.(method)) return { ok: false, error_code: 400, description: 'refused in the test' } as never
     const result =
       method === 'sendMessage'
         ? {

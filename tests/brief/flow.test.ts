@@ -30,17 +30,19 @@ function run(state: BriefState, inputs: BriefInput[], now = T0 + 1000) {
 }
 const choice = (optionId: string): BriefInput => ({ kind: 'choice', optionId })
 const text = (t: string): BriefInput => ({ kind: 'text', text: t })
+// Четыре вопроса с кнопками идут до описания задачи.
+const TO_TASK = [choice('bot'), choice('scratch'), choice('month'), choice('3to7')]
 
 test('flow: full pass reaches done only after contact', () => {
   let s = startBrief(77, T0)
   assert.equal(s.step, 'service')
   assert.equal(s.sessionId, 77)
   const steps: Array<[BriefInput, string]> = [
-    [choice('bot'), 'task'],
-    [text(LONG_TASK), 'existing'],
+    [choice('bot'), 'existing'],
     [choice('scratch'), 'deadline'],
     [choice('month'), 'budget'],
-    [choice('3to7'), 'decider'],
+    [choice('3to7'), 'task'],
+    [text(LONG_TASK), 'decider'],
     [choice('self'), 'contact'],
   ]
   for (const [input, expectedNext] of steps) {
@@ -63,8 +65,8 @@ test('flow: full pass reaches done only after contact', () => {
 })
 
 test('flow: "date" inserts the deadline note step, other answers do not', () => {
-  const afterTask = run(startBrief(1, T0), [choice('web'), text(LONG_TASK), choice('rework')]).state
-  const date = advance(afterTask, choice('date'), T0 + 1000)
+  const atDeadline = run(startBrief(1, T0), [choice('web'), choice('rework')]).state
+  const date = advance(atDeadline, choice('date'), T0 + 1000)
   assert.ok(date.ok)
   assert.equal(date.state.step, 'deadlineNote')
   const note = advance(date.state, text('  к 1 марта, выставка  '), T0 + 1000)
@@ -72,40 +74,40 @@ test('flow: "date" inserts the deadline note step, other answers do not', () => 
   assert.equal(note.state.step, 'budget')
   assert.equal(note.state.answers.deadlineNote, 'к 1 марта, выставка')
 
-  const quarter = advance(afterTask, choice('quarter'), T0 + 1000)
+  const quarter = advance(atDeadline, choice('quarter'), T0 + 1000)
   assert.ok(quarter.ok)
   assert.equal(quarter.state.step, 'budget')
 })
 
 test('flow: task shorter than the minimum after trim is too_short and keeps the step', () => {
-  const atTask = run(startBrief(1, T0), [choice('bot')]).state
+  const atTask = run(startBrief(1, T0), TO_TASK).state
   const short = advance(atTask, text('  ' + 'x'.repeat(TASK_MIN_LENGTH - 1) + '  '), T0 + 1000)
   assert.deepEqual(short, { ok: false, reason: 'too_short' })
   assert.equal(atTask.step, 'task')
   const exact = advance(atTask, text(' ' + 'x'.repeat(TASK_MIN_LENGTH) + ' '), T0 + 1000)
   assert.ok(exact.ok)
-  assert.equal(exact.state.step, 'existing')
+  assert.equal(exact.state.step, 'decider')
 })
 
 test('flow: long texts are cut to their limits', () => {
-  const atTask = run(startBrief(1, T0), [choice('bot')]).state
+  const atTask = run(startBrief(1, T0), TO_TASK).state
   const task = advance(atTask, text('x'.repeat(TASK_MAX_LENGTH + 500)), T0 + 1000)
   assert.ok(task.ok)
   assert.equal(task.state.answers.task?.length, TASK_MAX_LENGTH)
 
-  const atNote = run(atTask, [text(LONG_TASK), choice('scratch'), choice('date')]).state
+  const atNote = run(startBrief(1, T0), [choice('bot'), choice('scratch'), choice('date')]).state
   const note = advance(atNote, text('d'.repeat(500)), T0 + 1000)
   assert.ok(note.ok)
   assert.equal(note.state.answers.deadlineNote?.length, 200)
 
-  const atContact = run(atTask, [text(LONG_TASK), choice('scratch'), choice('month'), choice('lt3'), choice('boss')]).state
+  const atContact = run(atTask, [text(LONG_TASK), choice('boss')]).state
   const contact = advance(atContact, text('c'.repeat(800)), T0 + 1000)
   assert.ok(contact.ok && contact.done)
   assert.equal(contact.state.answers.contactNote?.length, 300)
 })
 
 test('flow: cutting a long text never splits a surrogate pair', () => {
-  const atTask = run(startBrief(1, T0), [choice('bot')]).state
+  const atTask = run(startBrief(1, T0), TO_TASK).state
   // Эмодзи стоит на границе 2000 знаков: обрезка по UTF-16 оставила бы половину пары,
   // а Postgres не принимает такой обрывок в jsonb.
   const r = advance(atTask, text('я'.repeat(TASK_MAX_LENGTH - 1) + '😀' + 'хвост'), T0 + 1000)
@@ -116,7 +118,7 @@ test('flow: cutting a long text never splits a surrogate pair', () => {
 })
 
 test('flow: NUL characters are removed, Postgres jsonb rejects them', () => {
-  const atTask = run(startBrief(1, T0), [choice('bot')]).state
+  const atTask = run(startBrief(1, T0), TO_TASK).state
   const r = advance(atTask, text('Нужен бот\u0000 для заявок\u0000'), T0 + 1000)
   assert.ok(r.ok)
   assert.equal(r.state.answers.task, 'Нужен бот для заявок')
@@ -125,17 +127,17 @@ test('flow: NUL characters are removed, Postgres jsonb rejects them', () => {
 
 test('flow: skip works on contact and is cannot_skip elsewhere', () => {
   const atContact = run(startBrief(1, T0), [
-    choice('bot'), text(LONG_TASK), choice('scratch'), choice('month'), choice('3to7'), choice('self'),
+    ...TO_TASK, text(LONG_TASK), choice('self'),
   ]).state
   const skipped = advance(atContact, { kind: 'skip' }, T0 + 1000)
   assert.ok(skipped.ok && skipped.done)
   assert.equal(skipped.state.answers.contactNote, undefined)
   assert.equal(toAnswers(skipped.state).contactNote, undefined)
 
-  const atBudget = run(startBrief(1, T0), [choice('bot'), text(LONG_TASK), choice('scratch'), choice('month')]).state
+  const atBudget = run(startBrief(1, T0), [choice('bot'), choice('scratch'), choice('month')]).state
   assert.deepEqual(advance(atBudget, { kind: 'skip' }, T0 + 1000), { ok: false, reason: 'cannot_skip' })
   assert.deepEqual(advance(startBrief(1, T0), { kind: 'skip' }, T0 + 1000), { ok: false, reason: 'cannot_skip' })
-  const atTask = run(startBrief(1, T0), [choice('bot')]).state
+  const atTask = run(startBrief(1, T0), TO_TASK).state
   assert.deepEqual(advance(atTask, { kind: 'skip' }, T0 + 1000), { ok: false, reason: 'cannot_skip' })
 })
 
@@ -143,7 +145,7 @@ test('flow: wrong kind of input and unknown option', () => {
   const start = startBrief(1, T0)
   assert.deepEqual(advance(start, text('привет'), T0 + 1000), { ok: false, reason: 'wrong_input' })
   assert.deepEqual(advance(start, choice('nope'), T0 + 1000), { ok: false, reason: 'unknown_option' })
-  const atTask = run(start, [choice('bot')]).state
+  const atTask = run(start, TO_TASK).state
   assert.deepEqual(advance(atTask, choice('web'), T0 + 1000), { ok: false, reason: 'wrong_input' })
 })
 
@@ -168,8 +170,8 @@ test('flow: toAnswers throws on an incomplete state', () => {
 
 test('flow: toQuizEntries keeps choices as ids and texts under answerId "text"', () => {
   const done = run(startBrief(1, T0), [
-    choice('bot'), text(LONG_TASK), choice('scratch'), choice('date'), text('к 1 марта'),
-    choice('3to7'), choice('self'), text('ООО Пример'),
+    choice('bot'), choice('scratch'), choice('date'), text('к 1 марта'),
+    choice('3to7'), text(LONG_TASK), choice('self'), text('ООО Пример'),
   ]).state
   assert.deepEqual(toQuizEntries(done), [
     { questionId: 'service', answerId: 'bot' },

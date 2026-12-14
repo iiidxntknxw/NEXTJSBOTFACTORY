@@ -3,6 +3,7 @@ import { Bot, session } from 'grammy'
 import { adminComposer } from './composers/admin'
 import { createBriefComposer, legacyQuizRedirect } from './composers/brief'
 import { faqComposer } from './composers/faq'
+import { createInboxComposer } from './composers/inbox'
 import { membershipComposer } from './composers/membership'
 import { pdfComposer } from './composers/pdf'
 import { promocodeComposer } from './composers/promocode'
@@ -13,6 +14,8 @@ import { PostgresStorageAdapter, getInitialSession } from './middleware/session'
 import { finishBrief } from './services/brief-service'
 import { recordConsent, startQuizSession, upsertUser } from './services/lead-service'
 import type { MyContext } from './types'
+
+export { BOT_COMMANDS } from './commands'
 
 let cachedBot: Bot<MyContext> | null = null
 
@@ -61,10 +64,11 @@ export function getBot(): Bot<MyContext> {
   bot.use(faqComposer)
   bot.use(promocodeComposer)
 
-  // Fallback — на любое неизвестное сообщение
+  // Обычные сообщения, которые никто выше не разобрал, уходят владельцу.
+  bot.use(createInboxComposer({ ownerChatId: () => process.env.TG_ADMIN_CHAT_ID, now: Date.now }))
+
+  // Fallback на неизвестную команду
   bot.on('message:text', async (ctx) => {
-    // Если админ ответил force-reply'ем — admin composer уже отработал и пройдёт next()
-    // Сюда падают только обычные неизвестные сообщения от не-админа
     if (ctx.message.text.startsWith('/')) {
       await ctx.reply(UNKNOWN_COMMAND)
     }
@@ -74,17 +78,3 @@ export function getBot(): Bot<MyContext> {
   cachedBot = bot
   return bot
 }
-
-// Список команд для отображения в меню Telegram-клиента
-export const BOT_COMMANDS = [
-  { command: 'start', description: 'Начало — квиз или FAQ' },
-  { command: 'promo', description: 'Получить промокод -5%' },
-] as const
-
-export const BOT_ADMIN_COMMANDS = [
-  { command: 'start', description: 'Начало — квиз или FAQ' },
-  { command: 'promo', description: 'Получить промокод -5%' },
-  { command: 'admin', description: 'Открыть панель управления (admin)' },
-  { command: 'check', description: 'Проверить промокод (admin)' },
-  { command: 'redeem', description: 'Погасить промокод (admin)' },
-] as const
