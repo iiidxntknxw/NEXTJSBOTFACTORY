@@ -57,6 +57,11 @@ const nextConfig = {
                 source: '/:path*',
                 headers: securityHeaders,
             },
+            {
+                source: '/:path*',
+                has: [{ type: 'host', value: 'bot.botfactory.by' }],
+                headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+            },
         ];
     },
 };

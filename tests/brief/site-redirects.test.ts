@@ -9,7 +9,15 @@ type Redirect = {
   has?: Array<{ type: string; value?: string }>
 }
 const require = createRequire(import.meta.url)
-const config = require('../../next.config.js') as { redirects?: () => Promise<Redirect[]> }
+type HeaderRule = {
+  source: string
+  has?: Array<{ type: string; value?: string }>
+  headers: Array<{ key: string; value: string }>
+}
+const config = require('../../next.config.js') as {
+  redirects?: () => Promise<Redirect[]>
+  headers?: () => Promise<HeaderRule[]>
+}
 
 async function rules(): Promise<Redirect[]> {
   assert.ok(config.redirects, 'next.config.js has no redirects')
@@ -40,4 +48,16 @@ test('redirects: the Mini App, the API, the webhook and the cron job are never r
     assert.doesNotMatch(rule.source, /^\/(admin|api)/, rule.source)
     assert.doesNotMatch(rule.source, /\*|:path/, `${rule.source} would catch more than the old pages`)
   }
+})
+
+test('headers: bot.botfactory.by sends X-Robots-Tag noindex, nofollow on every route', async () => {
+  assert.ok(config.headers, 'next.config.js has no headers')
+  const all = await config.headers()
+  const botRule = all.find(
+    (rule) =>
+      rule.source === '/:path*' &&
+      rule.has?.some((cond) => cond.type === 'host' && cond.value === 'bot.botfactory.by'),
+  )
+  assert.ok(botRule, 'missing bot.botfactory.by X-Robots-Tag header rule')
+  assert.deepEqual(botRule.headers, [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }])
 })
